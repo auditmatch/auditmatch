@@ -1,0 +1,11 @@
+{
+  "project": "Example Vault",
+  "auditor": "Example Security",
+  "report_url": "https://example.org/audit.pdf",
+  "report_date": "2026-05-01",
+  "network": "testnet",
+  "contract_id": "CANEHYHJT7JWOPCIDNNOLECKHUCOBVPXZMPDOOO6M6F4EK3WE4ZGXMHN",
+  "audited_wasm_hash": "6a863dd269f32ad5508f71e615c4c700e16f4289d8b35f4f473688b552a82894",
+  "evidence": "Invented for this sample",
+  "confidence": "stated in report"
+}

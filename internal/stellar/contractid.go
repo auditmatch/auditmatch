@@ -30,6 +30,13 @@ func ParseContractID(s string) (ContractID, error) {
 	return id, nil
 }
 
+// String returns the address in its usual form.
+func (id ContractID) String() string {
+	raw := append([]byte{contractVersion}, id[:]...)
+	raw = binary.LittleEndian.AppendUint16(raw, crc16(raw))
+	return base32.StdEncoding.EncodeToString(raw)
+}
+
 // crc16 is the CRC-16/XMODEM checksum used by Stellar addresses.
 func crc16(data []byte) uint16 {
 	var crc uint16

@@ -33,11 +33,11 @@ type Client struct {
 	HTTP   *http.Client
 }
 
-// CodeHash returns the hash of the code that the contract runs now.
-func (c Client) CodeHash(ctx context.Context, network string, id ContractID) (string, error) {
+// Code returns the code that the contract runs now.
+func (c Client) Code(ctx context.Context, network string, id ContractID) (Code, error) {
 	n, ok := Networks[network]
 	if !ok {
-		return "", fmt.Errorf("unknown network %q", network)
+		return Code{}, fmt.Errorf("unknown network %q", network)
 	}
 	url := n.RPCURL
 	if c.RPCURL != "" {
@@ -50,37 +50,30 @@ func (c Client) CodeHash(ctx context.Context, network string, id ContractID) (st
 		Passphrase string `json:"passphrase"`
 	}
 	if err := c.call(ctx, url, "getNetwork", nil, &info); err != nil {
-		return "", err
+		return Code{}, err
 	}
 	if info.Passphrase != n.Passphrase {
-		return "", fmt.Errorf("the server at %s does not serve %s", url, network)
+		return Code{}, fmt.Errorf("the server at %s does not serve %s", url, network)
 	}
 
-	var entries Entries
-	params := map[string]any{"keys": []string{instanceKey(id)}}
-	if err := c.call(ctx, url, "getLedgerEntries", params, &entries); err != nil {
-		return "", err
-	}
-	return entries.CodeHash(id)
-}
-
-// Entries is the answer to getLedgerEntries.
-type Entries struct {
-	Entries []struct {
-		XDR string `json:"xdr"`
-	} `json:"entries"`
-}
-
-// CodeHash finds the contract's code hash in the answer.
-func (e Entries) CodeHash(id ContractID) (string, error) {
-	switch len(e.Entries) {
-	case 0:
-		return "", ErrNotFound
-	case 1:
-		return wasmHash(id, e.Entries[0].XDR)
-	default:
-		return "", fmt.Errorf("asked for one ledger entry and got %d", len(e.Entries))
-	}
+	return FindCode(ctx, func(ctx context.Context, key string) (string, error) {
+		var answer struct {
+			Entries []struct {
+				XDR string `json:"xdr"`
+			} `json:"entries"`
+		}
+		if err := c.call(ctx, url, "getLedgerEntries", map[string]any{"keys": []string{key}}, &answer); err != nil {
+			return "", err
+		}
+		switch len(answer.Entries) {
+		case 0:
+			return "", ErrNotFound
+		case 1:
+			return answer.Entries[0].XDR, nil
+		default:
+			return "", fmt.Errorf("asked for one ledger entry and got %d", len(answer.Entries))
+		}
+	}, id)
 }
 
 func (c Client) call(ctx context.Context, url, method string, params, result any) error {

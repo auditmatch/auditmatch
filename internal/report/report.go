@@ -27,6 +27,11 @@ func Text(w io.Writer, findings []matcher.Finding) error {
 		if err != nil {
 			return err
 		}
+		if f.ManagedBy != "" {
+			if _, err := fmt.Fprintf(w, "  note      another contract can replace this code: %s\n", f.ManagedBy); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

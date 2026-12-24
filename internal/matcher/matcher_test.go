@@ -27,7 +27,7 @@ func TestCompare(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := Compare(links.Record{AuditedHash: tt.audited}, tt.live, tt.err)
+			got := Compare(links.Record{AuditedHash: tt.audited}, stellar.Code{Hash: tt.live}, tt.err)
 			if got.Result != tt.want || got.Reason == "" {
 				t.Errorf("got %+v, want %q", got, tt.want)
 			}

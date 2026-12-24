@@ -6,7 +6,6 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io/fs"
 
@@ -39,22 +38,24 @@ func Records() ([]links.Record, error) {
 	return out, nil
 }
 
-// Reader answers from data/rpc/<contract hex>.json. The files have the same
-// form as a real server's answer, so the real decoder is used on them.
+// Reader answers from data/ledger.json, which maps ledger keys to entries in the
+// same form that a real server uses, so the real decoder is used on them.
 type Reader struct{}
 
-// CodeHash implements matcher.Reader. A missing file means "no contract".
-func (Reader) CodeHash(_ context.Context, _ string, id stellar.ContractID) (string, error) {
-	data, err := files.ReadFile(fmt.Sprintf("data/rpc/%x.json", id[:]))
-	if errors.Is(err, fs.ErrNotExist) {
-		return "", stellar.ErrNotFound
-	}
+// Code implements matcher.Reader.
+func (Reader) Code(ctx context.Context, _ string, id stellar.ContractID) (stellar.Code, error) {
+	data, err := files.ReadFile("data/ledger.json")
 	if err != nil {
-		return "", err
+		return stellar.Code{}, err
 	}
-	var entries stellar.Entries
+	var entries map[string]string
 	if err := json.Unmarshal(data, &entries); err != nil {
-		return "", err
+		return stellar.Code{}, err
 	}
-	return entries.CodeHash(id)
+	return stellar.FindCode(ctx, func(_ context.Context, key string) (string, error) {
+		if entry, ok := entries[key]; ok {
+			return entry, nil
+		}
+		return "", stellar.ErrNotFound
+	}, id)
 }

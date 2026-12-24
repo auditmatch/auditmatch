@@ -81,12 +81,16 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, err)
 			return 2
 		}
-		hash, err := client(*rpcURL).CodeHash(ctx, *network, id)
+		code, err := client(*rpcURL).Code(ctx, *network, id)
 		if err != nil {
 			fmt.Fprintln(stderr, err)
 			return 2
 		}
-		fmt.Fprintln(stdout, hash)
+		fmt.Fprintln(stdout, code.Hash)
+		if code.ManagedBy != "" {
+			// On stderr, so that stdout holds only the hash.
+			fmt.Fprintf(stderr, "Another contract can replace this code: %s\n", code.ManagedBy)
+		}
 		return 0
 
 	default:

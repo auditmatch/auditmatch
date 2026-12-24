@@ -30,12 +30,14 @@ type Finding struct {
 	Record   links.Record `json:"record"`
 	Result   Result       `json:"result"`
 	LiveHash string       `json:"live_wasm_hash,omitempty"`
-	Reason   string       `json:"reason"`
+	// ManagedBy is another contract that can replace the running code.
+	ManagedBy string `json:"code_managed_by,omitempty"`
+	Reason    string `json:"reason"`
 }
 
-// Reader finds the hash of the code that a contract runs now.
+// Reader finds the code that a contract runs now.
 type Reader interface {
-	CodeHash(ctx context.Context, network string, id stellar.ContractID) (string, error)
+	Code(ctx context.Context, network string, id stellar.ContractID) (stellar.Code, error)
 }
 
 // Check looks up the running code and compares it with the record.
@@ -44,24 +46,24 @@ func Check(ctx context.Context, r Reader, rec links.Record) Finding {
 	if err != nil {
 		return Finding{Record: rec, Result: Unknown, Reason: err.Error()}
 	}
-	live, err := r.CodeHash(ctx, rec.Network, id)
+	live, err := r.Code(ctx, rec.Network, id)
 	return Compare(rec, live, err)
 }
 
 // Compare decides without using the network. A failed lookup always gives
 // Unknown: it must never look like a match.
-func Compare(rec links.Record, live string, lookupErr error) Finding {
-	f := Finding{Record: rec, Result: Unknown, LiveHash: live}
+func Compare(rec links.Record, live stellar.Code, lookupErr error) Finding {
+	f := Finding{Record: rec, Result: Unknown, LiveHash: live.Hash, ManagedBy: live.ManagedBy}
 	switch {
 	case errors.Is(lookupErr, stellar.ErrNotFound), errors.Is(lookupErr, stellar.ErrNoWasm):
 		f.Reason = lookupErr.Error()
 	case lookupErr != nil:
 		f.Reason = "the running code could not be read: " + lookupErr.Error()
-	case live == "":
+	case live.Hash == "":
 		f.Reason = "the running code could not be read"
 	case rec.AuditedHash == "":
 		f.Reason = "nobody has recorded which code was audited"
-	case strings.EqualFold(rec.AuditedHash, live):
+	case strings.EqualFold(rec.AuditedHash, live.Hash):
 		f.Result = Same
 		f.Reason = "the running code is the audited code"
 	default:

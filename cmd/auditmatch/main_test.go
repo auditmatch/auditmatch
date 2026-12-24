@@ -17,7 +17,7 @@ func exec(args ...string) (int, string) {
 	return code, out.String()
 }
 
-func TestSampleShowsAllThreeResults(t *testing.T) {
+func TestSampleShowsEveryResult(t *testing.T) {
 	code, out := exec("check", "--sample", "--json")
 	if code != 1 {
 		t.Errorf("exit code = %d, want 1", code)
@@ -26,7 +26,7 @@ func TestSampleShowsAllThreeResults(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &findings); err != nil {
 		t.Fatal(err)
 	}
-	want := []matcher.Result{matcher.Same, matcher.Changed, matcher.Unknown}
+	want := []matcher.Result{matcher.Same, matcher.Changed, matcher.Unknown, matcher.Same}
 	if len(findings) != len(want) {
 		t.Fatalf("got %d findings", len(findings))
 	}
@@ -34,6 +34,9 @@ func TestSampleShowsAllThreeResults(t *testing.T) {
 		if findings[i].Result != want[i] {
 			t.Errorf("finding %d = %q, want %q", i, findings[i].Result, want[i])
 		}
+	}
+	if findings[3].ManagedBy == "" {
+		t.Error("the report does not say that another contract manages the code")
 	}
 }
 

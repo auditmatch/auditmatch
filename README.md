@@ -105,6 +105,20 @@ flowchart LR
 - **The network is a setting.** The tool asks the server which network it serves before trusting it, because an answer from the wrong network would look convincing and be wrong. It only reads, so it never needs a key or real money.
 - **No dependencies.** The tool needs one small piece of Stellar's binary format, so that piece is written out in `internal/stellar/xdr.go` and tested against values from the official Python SDK. If the tool needs much more of the format later, using the official Go SDK will be the better choice.
 
+## Code that another contract controls
+
+Since Protocol 28, a contract can run whatever code *another* contract points to ([CAP-85](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0085.md)). Many contracts can then be upgraded at once, and none of them appears to change.
+
+`auditmatch` follows the pointer, compares the code that really runs, and adds a note:
+
+```text
+Example Vault: same code
+  ...
+  note      another contract can replace this code: CDDDA5VOSEV55FIQCGYMV6JWOGMB55CPXRTNFBR7J4XLETYFYLX7N7QP
+```
+
+For such a contract, "same code" can stop being true at any moment through a change made somewhere else.
+
 ## What the results mean
 
 | Result | Meaning | It does not mean |
@@ -121,7 +135,7 @@ Contract settings and stored data can also change how a contract behaves. This t
 |---|---|
 | Checking one or more records | Real audit records |
 | All three results, with reasons | Groups of contracts with identical code |
-| Mainnet and testnet, read only | History, and a warning when code changes |
+| Mainnet and testnet, read only, including code managed by another contract | History, and a warning when code changes |
 | Offline sample data | Telling an archived contract from one that never existed |
 
 ## Project structure
