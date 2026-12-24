@@ -1,0 +1,11 @@
+{
+  "project": "Example Exchange",
+  "auditor": "Example Security",
+  "report_url": "https://example.org/audit.pdf",
+  "report_date": "2026-05-01",
+  "network": "testnet",
+  "contract_id": "CBV4GFWP2EEDEQF2GRO37VSUCFJCHULERWZ7UCEQFMLBEMRO2UZBRLH5",
+  "audited_wasm_hash": "1bed931781c2e9e229f0b42a86a0d39c3d4dbcd3d172aaa873f49d7090dc524b",
+  "evidence": "Invented for this sample",
+  "confidence": "stated in report"
+}

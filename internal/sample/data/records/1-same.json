@@ -1,0 +1,11 @@
+{
+  "project": "Example Lending",
+  "auditor": "Example Security",
+  "report_url": "https://example.org/audit.pdf",
+  "report_date": "2026-05-01",
+  "network": "testnet",
+  "contract_id": "CCNAJD6DVLY3R7Q652ATBGDBNGVRYMQCUZH6ICBX2CUQH5YE2VAOLIFX",
+  "audited_wasm_hash": "780bbc9d76c8dc170fd0f43d0400ee74ee654dae78bc25a3806b72aef65fbcb3",
+  "evidence": "Invented for this sample",
+  "confidence": "stated in report"
+}

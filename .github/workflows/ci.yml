@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  # Reads two real contracts from the Stellar mainnet. It runs only
+  # on main, so an outage elsewhere never blocks a contributor's pull request.
+  live:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go build -o /tmp/auditmatch ./cmd/auditmatch
+      - name: A contract with its own code gives a 64-character hash
+        run: |
+          /tmp/auditmatch hash CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH | tee hash.txt
+          grep -Eq '^[0-9a-f]{64}$' hash.txt
+      - name: A built-in asset contract is recognised as having no code
+        run: |
+          code=0
+          /tmp/auditmatch hash CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75 2> message.txt || code=$?
+          cat message.txt
+          test "$code" -eq 2
+          grep -q 'built-in Stellar asset contract' message.txt

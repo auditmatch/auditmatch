@@ -1,0 +1,11 @@
+{
+  "project": "Example Bridge",
+  "auditor": "Example Security",
+  "report_url": "https://example.org/audit.pdf",
+  "report_date": "2026-05-01",
+  "network": "testnet",
+  "contract_id": "CCZWQRKA32KXZ3K37BNMELTK3LNR2RENVNFDTV25P7EEMB4EKPHAAKPY",
+  "audited_wasm_hash": "",
+  "evidence": "The report does not name a hash",
+  "confidence": ""
+}

@@ -2,13 +2,13 @@
 
 **Shows whether the Stellar contract running today is the same code that was audited.**
 
-![Status](https://img.shields.io/badge/status-design%20stage-orange.svg) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+![Status](https://img.shields.io/badge/status-early%20version-yellow.svg) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-> **Status:** design stage. There is no working code yet. This page describes what we are building and what the first version must do.
+> **Status:** the first version compares one contract with one audit record from the command line. No real audits are recorded yet, and there is no website, history or alert.
 
 ## Contents
 
-[Problem](#the-problem) · [Solution](#the-solution) · [How it will work](#how-it-will-work) · [Results](#what-the-results-will-mean) · [Try it by hand](#try-the-idea-by-hand) · [Roadmap](#roadmap) · [Contributing](#contributing)
+[Problem](#the-problem) · [Solution](#the-solution) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Results](#what-the-results-mean) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
 ## The problem
 
@@ -19,14 +19,14 @@ People see "audited" and trust a contract. But an audit covers one version of th
 
 ## The solution
 
-Every contract on Stellar has a fingerprint: the SHA-256 hash of its code. If one byte changes, the fingerprint changes. `auditmatch` will compare two fingerprints:
+Every contract on Stellar has a fingerprint: the SHA-256 hash of its code. If one byte changes, the fingerprint changes. `auditmatch` compares two fingerprints:
 
 1. the one that was audited
 2. the one running now
 
-It will then say "same code", "changed since audit" or "unknown", and show the evidence.
+It then says "same code", "changed since audit" or "unknown", and shows the evidence.
 
-The same fingerprint gives a second feature almost for free: **finding copies**. Contracts with the same fingerprint run identical code, so a flaw found in one affects all of them.
+The same fingerprint will give a second feature almost for free: **finding copies**. Contracts with the same fingerprint run identical code, so a flaw found in one affects all of them.
 
 ## Who it is for
 
@@ -37,12 +37,52 @@ The same fingerprint gives a second feature almost for free: **finding copies**.
 | Auditor | Which contracts still run the code I reviewed? |
 | Project team | Did our last upgrade leave our audit out of date? |
 
-## How it will work
+## Quick start
+
+You need [Go](https://go.dev/dl/) 1.25 or newer. No account or key is needed.
+
+```bash
+git clone https://github.com/auditmatch/auditmatch
+cd auditmatch
+go run ./cmd/auditmatch check --sample
+```
+
+`--sample` uses invented audits and saved network answers, so it works offline and always prints the same thing. Part of the output:
+
+```text
+Example Exchange: changed since audit
+  the running code is not the audited code, so the audit does not cover it
+  contract  CBV4GFWP2EEDEQF2GRO37VSUCFJCHULERWZ7UCEQFMLBEMRO2UZBRLH5 (testnet)
+  audited   1bed931781c2e9e229f0b42a86a0d39c3d4dbcd3d172aaa873f49d7090dc524b (stated in report)
+  running   5d856e0c00fc24504418cf4e864c8bd9f282cf105674195dbde4ea1b29d25ce5
+  audit     Example Security, 2026-05-01, https://example.org/audit.pdf
+```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `auditmatch check <record.json>...` | Compares audits with the code running now |
+| `auditmatch hash <contract>` | Prints the fingerprint of the running code |
+
+Add `--json` to `check` for output another program can read. Add `--network testnet` to `hash` for testnet. Both use a public server; `--rpc-url` chooses another. Flags go before file names and addresses.
+
+A record is one small JSON file. See [the samples](internal/sample/data/records) for examples and [audit-links](https://github.com/auditmatch/audit-links) for the meaning of each field.
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Finished; every contract runs its audited code |
+| 1 | At least one contract changed since its audit |
+| 2 | Wrong usage, or at least one answer is unknown |
+
+## How it works
 
 ```mermaid
 flowchart LR
     A[Audit report] -->|a person records the link| B[audit-links<br/>contract, audited fingerprint, source]
-    C[Stellar network] -->|read only| D[reader<br/>current fingerprint]
+    C[Stellar network] -->|read only| D[stellar<br/>current fingerprint]
     B --> E[matcher<br/>compare]
     D --> E
     E --> F[same code]
@@ -50,21 +90,22 @@ flowchart LR
     E --> H[unknown]
 ```
 
-| Part | Job | Input | Output |
-|---|---|---|---|
-| `links` | Load and check audit records | Files from [audit-links](https://github.com/auditmatch/audit-links) | Valid records or a clear error |
-| `reader` | Find the code a contract runs now | Contract address, network | Current fingerprint |
-| `matcher` | Compare, without using the network | Audited and current fingerprints | One result with its reason |
-| `copies` | Group contracts by fingerprint | Many fingerprints | Contracts running identical code |
-| `report` | Print the answer | Results | Text or JSON |
+| Part | Job | Uses the network? |
+|---|---|---|
+| `links` | Load an audit record and refuse a broken one | No |
+| `stellar` | Find the fingerprint of the code a contract runs now | Yes, read only |
+| `matcher` | Compare, and choose one result with its reason | No |
+| `report` | Print text or JSON | No |
+| `sample` | Invented audits and saved answers | No |
 
 ### Decisions and why
 
 - **Compare fingerprints, not source code.** It is exact and cheap. The cost is that a harmless change also counts as a change, which is why we say "changed" and never "unsafe".
 - **People record the links.** Reading a contract address out of a PDF by machine would create wrong answers that look official. Each record needs a source and a review.
-- **The network is a setting.** Tests use testnet or saved data. The tool only reads, so it never needs a key or real money.
+- **The network is a setting.** The tool asks the server which network it serves before trusting it, because an answer from the wrong network would look convincing and be wrong. It only reads, so it never needs a key or real money.
+- **No dependencies.** The tool needs one small piece of Stellar's binary format, so that piece is written out in `internal/stellar/xdr.go` and tested against values from the official Python SDK. If the tool needs much more of the format later, using the official Go SDK will be the better choice.
 
-## What the results will mean
+## What the results mean
 
 | Result | Meaning | It does not mean |
 |---|---|---|
@@ -74,46 +115,41 @@ flowchart LR
 
 Contract settings and stored data can also change how a contract behaves. This tool compares code only.
 
-## Try the idea by hand
+## What works and what does not
 
-With the [Stellar CLI](https://developers.stellar.org/docs/tools/cli) you can already see a live fingerprint. Replace `<CONTRACT_ID>` with a contract address:
+| Works now | Not yet |
+|---|---|
+| Checking one or more records | Real audit records |
+| All three results, with reasons | Groups of contracts with identical code |
+| Mainnet and testnet, read only | History, and a warning when code changes |
+| Offline sample data | Telling an archived contract from one that never existed |
 
-```bash
-stellar contract info hash --contract-id <CONTRACT_ID> --network mainnet
-```
-
-Compare the result with the hash in the audit report. If the report has no hash, you have just met the problem this project exists for.
-
-## First version
-
-It is finished when all of these are true:
-
-- [ ] One command checks one contract against one audit record.
-- [ ] All three results are covered by tests that use saved data.
-- [ ] A network failure gives "unknown", never "same code".
-- [ ] Five real audits are linked by hand, each with its source.
-- [ ] A newcomer can run it from this README in 15 minutes.
-
-Planned layout:
+## Project structure
 
 ```text
-cmd/auditmatch/      command line
-internal/links/      load and check audit records
-internal/reader/     read current code from the network
-internal/matcher/    compare fingerprints
-internal/copies/     group identical contracts
+cmd/auditmatch/      command line and exit codes
+internal/links/      audit records and their checks
+internal/stellar/    contract addresses, network answers, code hash
+internal/matcher/    the comparison
 internal/report/     text and JSON
-testdata/            saved network answers
+internal/sample/     invented audits and saved answers
 ```
 
-Planned language: Go, because the result is one file that runs anywhere and many Stellar services already use it.
+## Tests
+
+```bash
+go vet ./...
+go test -race ./...
+```
+
+Tests use saved data and local fake servers. They never contact Stellar. On `main`, GitHub also reads two real mainnet contracts to check that the tool still understands the network.
 
 ## Roadmap
 
 | Stage | Work |
 |---|---|
-| 1. One contract | Reader, matcher and three results |
-| 2. Real data | Record format and the first five audits |
+| 1. One contract (done) | Compare one record with one contract |
+| 2. Real data (next) | The first five real audits |
 | 3. Copies | Group contracts with identical code |
 | 4. Over time | History of changes and a warning when audited code changes |
 | 5. For everyone | [Website](https://github.com/auditmatch/web) and a label other sites can show |
