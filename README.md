@@ -2,7 +2,7 @@
 
 **Shows whether the Stellar contract running today is the same code that was audited.**
 
-[![CI](https://github.com/auditmatch/auditmatch/actions/workflows/ci.yml/badge.svg)](https://github.com/auditmatch/auditmatch/actions/workflows/ci.yml) ![Status](https://img.shields.io/badge/status-early%20version-yellow.svg) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![CI](https://github.com/auditmatch/auditmatch/actions/workflows/ci.yml/badge.svg)](https://github.com/auditmatch/auditmatch/actions/workflows/ci.yml) [![Malware check](https://github.com/auditmatch/auditmatch/actions/workflows/malware.yml/badge.svg)](https://github.com/auditmatch/auditmatch/actions/workflows/malware.yml) ![Status](https://img.shields.io/badge/status-early%20version-yellow.svg) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 > **Status:** the first version compares one contract with one audit record from the command line. [audit-links](https://github.com/auditmatch/audit-links) holds five real audits, but their reports do not say which code hash was audited, so all five answers are still "unknown". The results are online at **[auditmatch.github.io/web](https://auditmatch.github.io/web/)**, renewed every day. There is no history or alert yet.
 
