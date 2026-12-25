@@ -14,6 +14,7 @@ import (
 
 	"github.com/auditmatch/auditmatch/internal/links"
 	"github.com/auditmatch/auditmatch/internal/matcher"
+	"github.com/auditmatch/auditmatch/internal/rebuilds"
 	"github.com/auditmatch/auditmatch/internal/report"
 	"github.com/auditmatch/auditmatch/internal/sample"
 	"github.com/auditmatch/auditmatch/internal/stellar"
@@ -22,13 +23,16 @@ import (
 const usage = `auditmatch shows whether a Stellar contract still runs the code that was audited.
 
 Usage:
-  auditmatch check [--json] [--rpc-url URL] <record.json>...   compare audits with running code
+  auditmatch check [--json] [--rebuilds FOLDER] [--rpc-url URL] <record.json>...
+                                                               compare audits with running code
   auditmatch check --sample [--json]                           try it with saved data, offline
   auditmatch hash [--network NAME] [--rpc-url URL] <contract>  print the hash of the running code
 
 Flags go before file names and contract addresses.
   --sample   use invented audits and saved network answers
   --json     print JSON
+  --rebuilds also name the public source of the running code, if a recipe in
+             this folder proves it (see github.com/auditmatch/audit-links)
   --network  mainnet (default) or testnet
   --rpc-url  use this Stellar RPC server
 
@@ -58,6 +62,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	case "check":
 		useSample := flags.Bool("sample", false, "use saved data")
 		asJSON := flags.Bool("json", false, "print JSON")
+		folder := flags.String("rebuilds", "", "folder with rebuild recipes")
 		if err := flags.Parse(args[1:]); err != nil {
 			return 2
 		}
@@ -65,7 +70,15 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			fmt.Fprint(stderr, usage)
 			return 2
 		}
-		return check(ctx, client(*rpcURL), flags.Args(), *useSample, *asJSON, stdout, stderr)
+		var known rebuilds.Known
+		if *folder != "" {
+			var err error
+			if known, err = rebuilds.Load(*folder); err != nil {
+				fmt.Fprintln(stderr, err)
+				return 2
+			}
+		}
+		return check(ctx, client(*rpcURL), flags.Args(), *useSample, *asJSON, known, stdout, stderr)
 
 	case "hash":
 		network := flags.String("network", "mainnet", "mainnet or testnet")
@@ -103,7 +116,7 @@ func client(rpcURL string) stellar.Client {
 	return stellar.Client{RPCURL: rpcURL, HTTP: &http.Client{Timeout: 30 * time.Second}}
 }
 
-func check(ctx context.Context, reader matcher.Reader, paths []string, useSample, asJSON bool, stdout, stderr io.Writer) int {
+func check(ctx context.Context, reader matcher.Reader, paths []string, useSample, asJSON bool, known rebuilds.Known, stdout, stderr io.Writer) int {
 	var records []links.Record
 	if useSample {
 		reader = sample.Reader{}
@@ -124,7 +137,9 @@ func check(ctx context.Context, reader matcher.Reader, paths []string, useSample
 
 	var findings []matcher.Finding
 	for _, rec := range records {
-		findings = append(findings, matcher.Check(ctx, reader, rec))
+		f := matcher.Check(ctx, reader, rec)
+		f.Sources = known.Find(f.LiveHash)
+		findings = append(findings, f)
 	}
 	print := report.Text
 	if asJSON {

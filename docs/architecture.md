@@ -28,6 +28,7 @@ sequenceDiagram
 | `internal/links` | `Record`, `Parse`, `Validate` | No |
 | `internal/stellar` | `Client.Code`, `FindCode`, `ParseContractID` | Yes, to read only |
 | `internal/matcher` | `Check`, `Compare`, `Finding`, `Result` | Only through its `Reader` interface |
+| `internal/rebuilds` | `Load`, `Known.Find`, `Source` | No |
 | `internal/report` | `Text`, `JSON` | No |
 | `internal/sample` | `Records`, `Reader` | No |
 
@@ -42,6 +43,7 @@ sequenceDiagram
 | The server did not answer, or serves a different network | `unknown`, with the error |
 | The contract was not found, or runs no Wasm code | `unknown` |
 | The record has no audited hash | `unknown` |
+| A rebuild recipe is broken, or the folder has none | Nothing is checked, and the file is named |
 | The record itself is broken | The file is refused and every problem is listed |
 
 Exit codes: `0` every contract runs its audited code, `1` at least one changed, `2` wrong usage or at least one unknown.
@@ -50,6 +52,7 @@ Exit codes: `0` every contract runs its audited code, `1` at least one changed, 
 
 - Only `matcher.Compare` decides what the tool says about a contract.
 - A failed lookup can never give "same code".
+- A known public source never changes the result. It is not an audit.
 - "Same code" does not mean safe, and "changed" does not mean dangerous. The texts must keep saying so.
 - Nothing in this repository writes to the network or needs a key.
 

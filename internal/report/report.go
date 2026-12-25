@@ -32,6 +32,12 @@ func Text(w io.Writer, findings []matcher.Finding) error {
 				return err
 			}
 		}
+		for _, s := range f.Sources {
+			if _, err := fmt.Fprintf(w, "  source    compiled from %s/tree/%s/%s (proven by a rebuild; this is not an audit)\n",
+				s.Repository, s.Commit, s.Path); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

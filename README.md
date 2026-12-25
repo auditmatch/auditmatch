@@ -65,7 +65,7 @@ Example Exchange: changed since audit
 | `auditmatch check <record.json>...` | Compares audits with the code running now |
 | `auditmatch hash <contract>` | Prints the fingerprint of the running code |
 
-Add `--json` to `check` for output another program can read. Add `--network testnet` to `hash` for testnet. Both use a public server; `--rpc-url` chooses another. Flags go before file names and addresses.
+Add `--json` to `check` for output another program can read. Add `--rebuilds ../audit-links/rebuilds` to `check` to see which public source the running code was compiled from, if somebody has [proven it](https://github.com/auditmatch/audit-links/tree/main/rebuilds). Add `--network testnet` to `hash` for testnet. Both use a public server; `--rpc-url` chooses another. Flags go before file names and addresses.
 
 A record is one small JSON file. See [the samples](internal/sample/data/records) for examples and [audit-links](https://github.com/auditmatch/audit-links) for the meaning of each field.
 
@@ -95,6 +95,7 @@ flowchart LR
 | `links` | Load an audit record and refuse a broken one | No |
 | `stellar` | Find the fingerprint of the code a contract runs now | Yes, read only |
 | `matcher` | Compare, and choose one result with its reason | No |
+| `rebuilds` | Name the public source of the running code, if it is proven | No |
 | `report` | Print text or JSON | No |
 | `sample` | Invented audits and saved answers | No |
 
@@ -127,6 +128,8 @@ For such a contract, "same code" can stop being true at any moment through a cha
 | changed since audit | The live code differs from the audited code | That the contract is dangerous |
 | unknown | A link, a fingerprint or an answer is missing | That something is wrong |
 
+A known public source is shown next to the result and never changes it. It proves which code runs, and says nothing about whether anybody audited it.
+
 Contract settings and stored data can also change how a contract behaves. This tool compares code only.
 
 ## What works and what does not
@@ -136,6 +139,7 @@ Contract settings and stored data can also change how a contract behaves. This t
 | Checking one or more records, including five real ones | Real records that prove which code was audited |
 | All three results, with reasons | Groups of contracts with identical code |
 | Mainnet and testnet, read only, including code managed by another contract | History, and a warning when code changes |
+| The public source of the running code, where a rebuild proves it | Rebuilds of more contracts |
 | Offline sample data | Telling an archived contract from one that never existed |
 
 ## Project structure
@@ -145,6 +149,7 @@ cmd/auditmatch/      command line and exit codes
 internal/links/      audit records and their checks
 internal/stellar/    contract addresses, network answers, code hash
 internal/matcher/    the comparison
+internal/rebuilds/   code that was compiled again from public source
 internal/report/     text and JSON
 internal/sample/     invented audits and saved answers
 ```

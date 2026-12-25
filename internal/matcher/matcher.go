@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/auditmatch/auditmatch/internal/links"
+	"github.com/auditmatch/auditmatch/internal/rebuilds"
 	"github.com/auditmatch/auditmatch/internal/stellar"
 )
 
@@ -33,6 +34,10 @@ type Finding struct {
 	// ManagedBy is another contract that can replace the running code.
 	ManagedBy string `json:"code_managed_by,omitempty"`
 	Reason    string `json:"reason"`
+	// Sources is the public code that the running code was compiled from, if
+	// somebody has proven it. It never changes the result: a known source is not
+	// an audit.
+	Sources []rebuilds.Source `json:"sources,omitempty"`
 }
 
 // Reader finds the code that a contract runs now.

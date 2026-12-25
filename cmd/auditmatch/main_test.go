@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/auditmatch/auditmatch/internal/matcher"
@@ -37,6 +38,49 @@ func TestSampleShowsEveryResult(t *testing.T) {
 	}
 	if findings[3].ManagedBy == "" {
 		t.Error("the report does not say that another contract manages the code")
+	}
+}
+
+func TestRebuildsNameTheSourceAndNothingElse(t *testing.T) {
+	_, plain := exec("check", "--sample", "--json")
+	var before []matcher.Finding
+	if err := json.Unmarshal([]byte(plain), &before); err != nil {
+		t.Fatal(err)
+	}
+	// The sample contract whose code was changed.
+	recipe := `{"repository":"https://github.com/example/exchange","commit":"` + strings.Repeat("ab", 20) +
+		`","contracts":[{"path":"contracts/pool","expected":"` + before[1].LiveHash + `"}]}`
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "exchange.json"), []byte(recipe), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	code, out := exec("check", "--sample", "--json", "--rebuilds", dir)
+	var after []matcher.Finding
+	if err := json.Unmarshal([]byte(out), &after); err != nil {
+		t.Fatal(err)
+	}
+	if code != 1 {
+		t.Errorf("exit code = %d, want 1", code)
+	}
+	for i := range after {
+		if after[i].Result != before[i].Result || after[i].Reason != before[i].Reason {
+			t.Errorf("finding %d: a known source changed the result", i)
+		}
+		if got := len(after[i].Sources); (got == 1) != (i == 1) {
+			t.Errorf("finding %d has %d sources", i, got)
+		}
+	}
+	if strings.Contains(plain, "sources") {
+		t.Error("the output changed without --rebuilds")
+	}
+
+	if _, text := exec("check", "--sample", "--rebuilds", dir); !strings.Contains(text, "this is not an audit") ||
+		!strings.Contains(text, "https://github.com/example/exchange/tree/"+strings.Repeat("ab", 20)+"/contracts/pool") {
+		t.Errorf("the text report does not name the source:\n%s", text)
+	}
+	if code, _ := exec("check", "--sample", "--rebuilds", filepath.Join(dir, "missing")); code != 2 {
+		t.Errorf("a missing folder gives exit code %d", code)
 	}
 }
 
