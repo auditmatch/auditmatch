@@ -2,9 +2,9 @@
 
 **Shows whether the Stellar contract running today is the same code that was audited.**
 
-![Status](https://img.shields.io/badge/status-early%20version-yellow.svg) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![CI](https://github.com/auditmatch/auditmatch/actions/workflows/ci.yml/badge.svg)](https://github.com/auditmatch/auditmatch/actions/workflows/ci.yml) ![Status](https://img.shields.io/badge/status-early%20version-yellow.svg) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-> **Status:** the first version compares one contract with one audit record from the command line. No real audits are recorded yet, and there is no website, history or alert.
+> **Status:** the first version compares one contract with one audit record from the command line. [audit-links](https://github.com/auditmatch/audit-links) holds five real audits, but their reports do not say which code hash was audited, so all five answers are still "unknown". The [website](https://github.com/auditmatch/web) is built but not published, and there is no history or alert.
 
 ## Contents
 
@@ -133,7 +133,7 @@ Contract settings and stored data can also change how a contract behaves. This t
 
 | Works now | Not yet |
 |---|---|
-| Checking one or more records | Real audit records |
+| Checking one or more records, including five real ones | Real records that prove which code was audited |
 | All three results, with reasons | Groups of contracts with identical code |
 | Mainnet and testnet, read only, including code managed by another contract | History, and a warning when code changes |
 | Offline sample data | Telling an archived contract from one that never existed |
@@ -149,6 +149,8 @@ internal/report/     text and JSON
 internal/sample/     invented audits and saved answers
 ```
 
+[docs/architecture.md](docs/architecture.md) explains how the parts work together, what happens when something fails, and which files to change for common tasks.
+
 ## Tests
 
 ```bash
@@ -163,7 +165,7 @@ Tests use saved data and local fake servers. They never contact Stellar. On `mai
 | Stage | Work |
 |---|---|
 | 1. One contract (done) | Compare one record with one contract |
-| 2. Real data (next) | The first five real audits |
+| 2. Real data (next) | Prove which code the first five real audits covered |
 | 3. Copies | Group contracts with identical code |
 | 4. Over time | History of changes and a warning when audited code changes |
 | 5. For everyone | [Website](https://github.com/auditmatch/web) and a label other sites can show |
